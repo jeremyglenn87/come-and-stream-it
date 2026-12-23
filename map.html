@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Come and Stream It - Map</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#161922; --panel:#1D212C; --line:#2A2F3A; --fg:#EDEFF4; --dim:#98A1B3; --blue:#2F6FED; }
+  * { box-sizing: border-box; }
+  html, body { height:100%; margin:0; background:var(--bg); color:var(--fg); font-family:"Segoe UI", Arial, sans-serif; }
+  #app { display:flex; height:100%; }
+  #side { width:380px; min-width:320px; display:flex; flex-direction:column; border-right:1px solid var(--line); }
+  #map { flex:1; background:#10131a; }
+  /* standard OpenStreetMap tiles, darkened here so no map key is needed */
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) saturate(.35) brightness(.85) contrast(.9); }
+  h1 { font-size:15px; margin:0; padding:14px 14px 4px; font-weight:600; }
+  #now { padding:0 14px 10px; color:var(--dim); font-size:12px; min-height:18px; }
+  #now b { color:var(--fg); font-weight:600; }
+  #now.playing b { color:#3DDC84; } #now.failed { color:#FF8A8D; }
+  .row { display:flex; gap:8px; padding:0 14px 8px; }
+  input[type=text] { flex:1; min-width:0; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-size:13px; }
+  button { font-family:inherit; color:var(--fg); border:0; cursor:pointer; }
+  .go { background:var(--blue); border-radius:6px; padding:8px 12px; font-size:13px; }
+  :focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
+  .kinds { padding:2px 14px 6px; }
+  .kinds .t { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; margin-bottom:5px; }
+  .kinds .t button { background:none; color:#7FA8FF; font-size:11px; padding:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { display:flex; align-items:center; gap:5px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:4px 8px; font-size:12px; }
+  .chip[aria-pressed=false] { opacity:.45; text-decoration:line-through; }
+  .chip small { color:var(--dim); }
+  .chip.loading small::after { content:"\2026"; }
+  .sw { width:10px; height:10px; border-radius:50%; flex:none; }
+  .sq { width:18px; height:18px; border-radius:4px; flex:none; display:flex; align-items:center; justify-content:center; font-size:11px; color:#10131a; }
+  #status { padding:4px 14px 8px; color:var(--dim); font-size:12px; }
+  #list { flex:1; overflow:auto; border-top:1px solid var(--line); background:var(--panel); }
+  .hd { position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; background:#262B38; padding:6px 14px; font-size:12px; font-weight:600; }
+  .hd span:last-child { color:var(--dim); font-weight:400; }
+  .st { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; padding:7px 14px; border-bottom:1px solid #232838; }
+  .st:hover { background:#222836; }
+  .st .p { flex:none; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; color:#10131a; }
+  .st .p.live { border-radius:6px; }
+  .st .n { flex:1; min-width:0; }
+  .st .n div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .st .n div:first-child { font-size:13px; }
+  .st .n div:last-child { color:var(--dim); font-size:11px; }
+  .st .x { color:var(--dim); font-size:11px; flex:none; }
+  .more { padding:8px 14px; color:var(--dim); font-size:12px; }
+  .badge { border-radius:5px; border:1px solid #10131a; display:flex; align-items:center; justify-content:center; font-size:13px; line-height:1; color:#10131a; }
+  .far .badge { font-size:0; border-radius:3px; }
+  .badge.approx { opacity:.8; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--panel); color:var(--fg); }
+  .leaflet-popup-content { margin:10px 0; width:300px !important; }
+  .leaflet-popup-content > .cnt { padding:0 14px 6px; font-size:12px; color:var(--dim); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="side">
+    <h1>Come and Stream It</h1>
+    <div id="now" aria-live="polite">Nothing playing yet</div>
+    <div class="row">
+      <input id="place" type="text" placeholder="City, state or ZIP" aria-label="City, state or ZIP" autocomplete="off">
+      <button class="go" id="goPlace">Go</button>
+    </div>
+    <div class="row"><input id="filter" type="text" placeholder="Station name, call letters or frequency" aria-label="Station name, call letters or frequency" autocomplete="off"></div>
+    <div class="kinds"><div class="t"><span>Live radio traffic (squares)</span><button data-only="1">Show only these</button></div><div class="chips" id="chipsLive"></div></div>
+    <div class="kinds"><div class="t"><span>Broadcast stations (dots)</span><button data-only="0">Show only these</button></div><div class="chips" id="chipsCast"></div></div>
+    <div id="status">Loading stations&hellip;</div>
+    <div id="list"></div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  var T = new URLSearchParams(location.search).get('t') || '';
+  function api(p, params) {
+    params = params || {};
+    params.t = T;
+    return fetch('/api/' + p + '?' + new URLSearchParams(params)).then(function (r) { return r.json(); });
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function $(id) { return document.getElementById(id); }
+
+  // key, label, color, icon, live traffic?   (same colors as the player's list)
+  var KINDS = [
+    ['safety', 'Police, fire & EMS', '#FF5A5F', '\uD83D\uDEA8', 1],
+    ['air', 'Air traffic', '#35C9E8', '\u2708', 1],
+    ['wx', 'Weather radio', '#FFE066', '\u26C8', 1],
+    ['ham', 'Ham radio', '#FF7AC6', '\uD83C\uDF99', 1],
+    ['rail', 'Rail & marine', '#C9A27C', '\uD83D\uDE86', 1],
+    ['sdr', 'Tunable receivers', '#DDE3EE', '\uD83D\uDCE1', 1],
+    ['music', 'Music', '#3DDC84', '\u266A', 0],
+    ['news', 'News & talk', '#5B9BFF', '\u25B6', 0],
+    ['sports', 'Sports', '#FF9F43', '\u25B6', 0],
+    ['faith', 'Faith', '#B58CFF', '\u25B6', 0],
+    ['onair', 'No stream found', '#8A93A6', '\u2197', 0]
+  ];
+  var K = {}, on = {};
+  KINDS.forEach(function (k) { K[k[0]] = k; on[k[0]] = true; });
+  var SOURCES = { wx: 'weather radio', xiph: 'Icecast scanners', sdr: 'tunable receivers' };
+
+  // station: [id, name, lat, lon, kbps, codec, clicks, state, approx, kind]
+  var cast = [], live = {}, near = [], nearFor = '', failed = [], pending = Object.keys(SOURCES).length + 1, loadedCc = null;
+  var local = {}, gone = {}, localFor = '', localBusy = 0, found = [], foundFor = '', foundTimer = 0;
+  function everything() { var a = cast.filter(function (s) { return !gone[s[0]] && !local[s[0]]; }).concat(Object.keys(local).map(function (k) { return local[k]; })); Object.keys(live).forEach(function (k) { a = a.concat(live[k]); }); return a; }
+  function kindOf(s) { return K[s[9]] || K.music; }
+  function isWeb(s) { return s[0].indexOf('web:') === 0; }
+
+  var map = L.map('map', { preferCanvas: true, worldCopyJump: true }).setView([39.5, -98.35], 4);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &middot; places: GeoNames (CC BY 4.0) &middot; stations: FCC', maxZoom: 19
+  }).addTo(map);
+  var groups = {};
+  KINDS.forEach(function (k) { groups[k[0]] = L.layerGroup().addTo(map); });
+
+  function size() { var far = map.getZoom() < 7; $('map').classList.toggle('far', far); return far ? 11 : 22; }
+  function badge(s) {
+    var k = kindOf(s), n = size();
+    return L.divIcon({ className: '', iconSize: [n, n], html: '<div class="badge' + (s[8] ? ' approx' : '') + '" style="width:' + n + 'px;height:' + n + 'px;background:' + k[2] + '">' + k[3] + '</div>' });
+  }
+  // stations that share a tower or a town center fan out a little so every dot can be seen
+  var stacks = {};
+  function spot(s) {
+    var key = s[2].toFixed(2) + ',' + s[3].toFixed(2), n = stacks[key] = (stacks[key] || 0) + 1;
+    if (n === 1) return [s[2], s[3]];
+    var r = Math.min(0.05, 0.0045 * Math.sqrt(n)), a = n * 2.4;
+    return [s[2] + r * Math.sin(a), s[3] + r * Math.cos(a) / Math.max(0.2, Math.cos(s[2] * Math.PI / 180))];
+  }
+  function draw(list) {
+    list.slice().sort(function (a, b) { return b[8] - a[8]; }).forEach(function (s) {
+      if (s[2] === null) return;
+      var k = kindOf(s), at = spot(s), m = k[4]
+        ? L.marker(at, { icon: badge(s), title: s[1], keyboard: false })
+        : L.circleMarker(at, { radius: 5, weight: 1, color: '#10131a', fillColor: k[2], fillOpacity: k[0] === 'onair' ? .35 : s[8] ? .5 : .9 });
+      m.st = s;
+      m.on('click', function () { showAt(s[2], s[3]); });
+      groups[k[0]].addLayer(m);
+    });
+  }
+  function redraw() { stacks = {}; KINDS.forEach(function (k) { groups[k[0]].clearLayers(); }); draw(everything()); }
+
+  function done() { pending--; chips(); refreshList(); }
+
+  function loadCast(cc) {
+    cc = (cc || 'US').toUpperCase();
+    if (loadedCc === cc) return;
+    loadedCc = cc;
+    api('stations', { cc: cc }).then(function (d) {
+      if (d.error) { failed.push('broadcast stations'); loadedCc = null; }
+      else { cast = d.stations || []; localFor = ''; redraw(); loadLocal(); }
+      done();
+    }).catch(function () { failed.push('broadcast stations'); loadedCc = null; done(); });
+  }
+  function loadLive(src) {
+    api('live', { src: src }).then(function (d) {
+      if (d.error || !(d.stations || []).length) failed.push(SOURCES[src]);
+      else { live[src] = d.stations; draw(d.stations); }
+      done();
+    }).catch(function () { failed.push(SOURCES[src]); done(); });
+  }
+
+  function chips() {
+    var n = {};
+    everything().forEach(function (s) { var k = kindOf(s)[0]; n[k] = (n[k] || 0) + 1; });
+    [1, 0].forEach(function (lv) {
+      $(lv ? 'chipsLive' : 'chipsCast').innerHTML = KINDS.filter(function (k) { return k[4] === lv; }).map(function (k) {
+        return '<button class="chip' + (pending > 0 ? ' loading' : '') + '" data-k="' + k[0] + '" aria-pressed="' + on[k[0]] + '">' +
+          (lv ? '<span class="sq" style="background:' + k[2] + '">' + k[3] + '</span>' : '<span class="sw" style="background:' + k[2] + '"></span>') +
+          esc(k[1]) + ' <small>' + (n[k[0]] || 0).toLocaleString() + '</small></button>';
+      }).join('');
+    });
+  }
+  function apply() {
+    KINDS.forEach(function (k) { if (on[k[0]]) map.addLayer(groups[k[0]]); else map.removeLayer(groups[k[0]]); });
+    chips(); refreshList();
+  }
+
+  function rowHtml(s) {
+    var k = kindOf(s), web = isWeb(s);
+    var note = s[2] === null ? '' : (s[8] === 1 ? 'city approximate' : (s[8] === 2 ? 'town unknown' : ''));
+    var meta = [k[1], s[7], note, (s[5] || '') + (s[4] ? ' ' + s[4] + 'k' : '')].filter(Boolean).join(' \u00B7 ');
+    return '<button class="st" data-u="' + esc(s[0]) + '" data-n="' + esc(s[1]) + '" title="' + esc(s[1] + ' - ' + meta) + '">' +
+      '<div class="p' + (k[4] ? ' live' : '') + '" style="background:' + k[2] + '">' + (k[4] || k[0] === 'onair' ? k[3] : '\u25B6') + '</div>' +
+      '<div class="n"><div>' + esc(s[1]) + '</div><div>' + esc(meta) + '</div></div>' + (web ? '<div class="x">website \u2197</div>' : '') + '</button>';
+  }
+  function byClicks(a, b) { return b[6] - a[6]; }
+  function byKind(a, b) { return kindOf(b)[4] - kindOf(a)[4] || byClicks(a, b); }
+
+  function showAt(lat, lon) {
+    var here = everything().filter(function (s) { return s[2] !== null && on[kindOf(s)[0]] && Math.abs(s[2] - lat) < 0.03 && Math.abs(s[3] - lon) < 0.04; }).sort(byKind);
+    if (!here.length) return;
+    L.popup({ maxHeight: 340 }).setLatLng([lat, lon]).setContent('<div class="cnt">' + here.length + (here.length > 1 ? ' stations here' : ' station here') + '</div>' + here.slice(0, 300).map(rowHtml).join('')).openOn(map);
+  }
+
+  function group(title, count, rows, extra) {
+    return '<div class="hd"><span>' + esc(title) + '</span><span>' + count.toLocaleString() + '</span></div>' + rows.map(rowHtml).join('') + (extra ? '<div class="more">' + esc(extra) + '</div>' : '');
+  }
+  function refreshList() {
+    var b = map.getBounds(), f = $('filter').value.trim().toLowerCase(), inView = {}, total = 0, lost = [];
+    function match(s) { return !f || (s[1] + ' ' + s[7]).toLowerCase().indexOf(f) >= 0; }
+    everything().forEach(function (s) {
+      var k = kindOf(s)[0];
+      if (!on[k] || !match(s)) return;
+      if (s[2] === null) { lost.push(s); return; }
+      if (b.contains([s[2], s[3]])) { (inView[k] = inView[k] || []).push(s); total++; }
+    });
+    var active = KINDS.filter(function (k) { return on[k[0]]; }), cap = active.length === 1 ? 300 : 40, html = '';
+    var links = near.filter(function (s) { return on[s[9]] && match(s); });
+    if (links.length) html += group('Scanner sites for this area', links.length, links);
+    active.forEach(function (k) {
+      var l = (inView[k[0]] || []).sort(byClicks);
+      if (l.length) html += group(k[1], l.length, l.slice(0, cap), l.length > cap ? 'Top ' + cap + ' shown. Zoom in, or show only this type, to see more.' : '');
+    });
+    if (f.length > 2 && foundFor === f && found.length) {
+      var shown = {}; Object.keys(inView).forEach(function (k) { inView[k].forEach(function (s) { shown[s[0]] = 1; }); });
+      var more = found.filter(function (s) { return !shown[s[0]] && on[kindOf(s)[0]]; });
+      if (more.length) html += group('Everywhere', more.length, more.slice(0, 60));
+    }
+    if (lost.length) html += group('Location unknown', lost.length, lost.sort(byKind).slice(0, f ? 300 : 40), !f && lost.length > 40 ? 'Top 40 shown. Use the name filter to search the rest.' : '');
+    var top = $('list').scrollTop;
+    $('list').innerHTML = html || '<div class="more">' + (f.length > 2 && foundFor !== f ? 'Searching everywhere\u2026' : 'Nothing here with these filters.') + '</div>';
+    $('list').scrollTop = top;
+    $('status').textContent = total.toLocaleString() + ' in view' + (pending > 0 ? ' \u00B7 still loading' : localBusy ? ' \u00B7 finding local stations\u2026' : '') + (map.getZoom() < 8 ? ' \u00B7 zoom in for local scanner sites' : '') + (failed.length ? ' \u00B7 couldn\u2019t load ' + failed.join(', ') : '');
+  }
+
+  function loadLocal() {
+    if (map.getZoom() < 8) return;
+    var c = map.getCenter().wrap(), key = c.lat.toFixed(1) + ',' + c.lng.toFixed(1);
+    if (key === localFor) return;
+    localFor = key; localBusy++;
+    api('local', { lat: c.lat.toFixed(4), lon: c.lng.toFixed(4) }).then(function (d) {
+      localBusy--;
+      (d.stations || []).forEach(function (s) { local[s[0]] = s; });
+      (d.replaced || []).forEach(function (id) { gone[id] = 1; });
+      redraw(); chips(); refreshList();
+    }).catch(function () { localBusy--; localFor = ''; refreshList(); });
+  }
+  function searchAll() {
+    var q = $('filter').value.trim().toLowerCase();
+    if (q.length < 3 || q === foundFor) return;
+    api('search', { q: q }).then(function (d) { if ($('filter').value.trim().toLowerCase() === q) { found = d.stations || []; foundFor = q; refreshList(); } }).catch(function () { });
+  }
+
+  function loadNear() {
+    if (map.getZoom() < 8) { near = []; nearFor = ''; return; }
+    var c = map.getCenter().wrap(), key = c.lat.toFixed(1) + ',' + c.lng.toFixed(1);
+    if (key === nearFor) return;
+    nearFor = key;
+    api('near', { lat: c.lat.toFixed(4), lon: c.lng.toFixed(4) }).then(function (d) { if (key === nearFor) { near = d.stations || []; refreshList(); } }).catch(function () { });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target : null;
+    if (!t) return;
+    var only = t.closest('[data-only]'), chip = t.closest('.chip'), el = t.closest('.st');
+    if (only) { KINDS.forEach(function (k) { on[k[0]] = k[4] === +only.dataset.only; }); apply(); return; }
+    if (chip) { on[chip.dataset.k] = !on[chip.dataset.k]; apply(); return; }
+    if (!el) return;
+    var id = el.dataset.u;
+    if (id.indexOf('web:') === 0) { if (/^https?:\/\//.test(id.slice(4))) window.open(id.slice(4), '_blank', 'noopener'); return; }
+    api('play', { u: id }).then(function (d) {
+      if (d.error) { showNow('failed', el.dataset.n, d.error); return; }
+      showNow('connecting', el.dataset.n, '');
+      [1000, 2500, 5000].forEach(function (ms) { setTimeout(pollNow, ms); });
+    }).catch(function () { showNow('gone'); });
+  });
+
+  var wasFar = size() === 11;
+  map.on('zoomend', function () {
+    var far = map.getZoom() < 7;
+    size();
+    if (far !== wasFar) { wasFar = far; KINDS.forEach(function (k) { if (k[4]) groups[k[0]].eachLayer(function (m) { m.setIcon(badge(m.st)); }); }); }
+  });
+  map.on('moveend', function () { loadNear(); loadLocal(); refreshList(); });
+  $('filter').addEventListener('input', function () { refreshList(); clearTimeout(foundTimer); foundTimer = setTimeout(searchAll, 700); });
+  $('filter').addEventListener('keydown', function (e) { if (e.key === 'Enter') { clearTimeout(foundTimer); searchAll(); } });
+
+  function goPlace() {
+    var q = $('place').value.trim();
+    if (!q) return;
+    $('status').textContent = 'Finding ' + q + '\u2026';
+    api('geocode', { q: q }).then(function (g) {
+      if (g.error) { $('status').textContent = g.error; return; }
+      map.setView([g.lat, g.lon], g.isState ? 6 : 10);
+      if (g.cc !== loadedCc) { pending++; loadCast(g.cc); }
+    });
+  }
+  $('goPlace').addEventListener('click', goPlace);
+  $('place').addEventListener('keydown', function (e) { if (e.key === 'Enter') goPlace(); });
+
+  function showNow(state, name, why) {
+    var n = $('now'), nm = '<b>' + esc(name) + '</b>';
+    n.className = state;
+    n.innerHTML = state === 'playing' ? 'Playing ' + nm : state === 'paused' ? 'Paused: ' + nm : state === 'connecting' ? 'Connecting to ' + nm + '\u2026'
+      : state === 'failed' ? 'Couldn\u2019t play ' + nm + ': ' + esc(why) : state === 'gone' ? 'The player isn\u2019t running. Start it, then click Map again.' : 'Nothing playing';
+  }
+  function pollNow() { api('status').then(function (d) { showNow(d.state, d.name, d.why); }).catch(function () { showNow('gone'); }); }
+  setInterval(pollNow, 5000);
+  pollNow();
+  chips();
+  loadCast('US');
+  Object.keys(SOURCES).forEach(loadLive);
+})();
+</script>
+</body>
+</html>

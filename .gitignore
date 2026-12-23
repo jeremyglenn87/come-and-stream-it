@@ -1,0 +1,5 @@
+*.exe
+*.zip
+build.log
+log.txt
+*.bak
