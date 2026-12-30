@@ -9,7 +9,9 @@ Free, no-nonsense internet radio for Windows. No ads, no accounts, no tracking. 
 - Pause, rewind, jump back to live, and record
 - Shows the current song and album art when the station sends it
 - Docks to the edge of your screen and hides until you need it
-- Radio map with music, news, sports and faith stations, NOAA weather radio, public scanner streams and tunable receivers
+- Built-in radio map (small window or full screen) with music, news, sports and faith stations, NOAA weather radio, public scanner streams and tunable receivers
+- **Near me** and **Browse** tabs, so you can pick something without searching
+- Gear button: start with Windows, desktop icon, Start menu entry
 
 ## Run it
 1. Download the zip from **Releases** and extract all of it.
@@ -31,7 +33,7 @@ Recordings are for your own personal use.
 - Station locations: FCC data, via [radio-station-db](https://github.com/osiriusspirit/radio-station-db) (MIT)
 - Places: [GeoNames](https://www.geonames.org/) (CC BY 4.0), via geonamescache (MIT)
 - Airports: airportsdata (MIT). Counties: us-atlas (ISC)
-- Map: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors and [Leaflet](https://leafletjs.com/)
+- Map: [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
 - Weather radio streams: volunteers listed at [WeatherUSA](https://www.weatherusa.net/radio)
 - Receivers: the [KiwiSDR](http://kiwisdr.com/public/) network
 

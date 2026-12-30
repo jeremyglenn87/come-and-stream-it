@@ -41,9 +41,18 @@ class Station
     public int Kbps;
     public string Logo;
     public string Type = "";    // see Kinds
+    public Action Open;              // set on folder rows (Browse, Near me)
+    public bool Header, Plain;       // heading rows and notes
+    public string Note, Color2;
     public string Title { get { return Name; } }
-    public string Dot { get { return Kinds.Color(Type); } }
-    public string Line2 { get { return Kinds.Label(Type) + (string.IsNullOrEmpty(Sub) ? "" : "  \u00B7  " + Sub); } }
+    public string Dot { get { return Color2 ?? Kinds.Color(Type); } }
+    public string Line2 { get { return Note ?? Kinds.Label(Type) + (string.IsNullOrEmpty(Sub) ? "" : "  \u00B7  " + Sub); } }
+    public string Chevron { get { return Open != null ? "\u203A" : ""; } }
+    public Visibility DotShow { get { return Header ? Visibility.Collapsed : Visibility.Visible; } }
+    public Visibility Line2Show { get { return Line2.Length == 0 ? Visibility.Collapsed : Visibility.Visible; } }
+    public string Weight { get { return Header && !Plain ? "Bold" : "Normal"; } }
+    public string Wrap { get { return Plain ? "Wrap" : "NoWrap"; } }
+    public Station Copy(string sub) { Station s = (Station)MemberwiseClone(); s.Sub = sub; return s; }
     public string Display
     {
         get { return string.IsNullOrEmpty(Sub) ? Name : Name + "  \u00B7  " + Sub; }
@@ -409,119 +418,6 @@ class GeoHit
     public bool IsState;
 }
 
-class HttpReply
-{
-    public int Status = 200;
-    public string Type = "application/json; charset=utf-8";
-    public byte[] Body = new byte[0];
-}
-
-// A tiny loopback web server so the map page (opened in your normal browser) can talk to this app.
-// Every request must carry a random per-run token and the right Host header.
-class ControlServer
-{
-    public readonly int Port;
-    public readonly string Token;
-    TcpListener l;
-    Func<string, Dictionary<string, string>, HttpReply> handler;
-
-    public ControlServer(Func<string, Dictionary<string, string>, HttpReply> h)
-    {
-        handler = h;
-        Token = Guid.NewGuid().ToString("N");
-        l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        Port = ((IPEndPoint)l.LocalEndpoint).Port;
-        Thread t = new Thread(Loop);
-        t.IsBackground = true;
-        t.Start();
-    }
-
-    void Loop()
-    {
-        while (true)
-        {
-            TcpClient c;
-            try { c = l.AcceptTcpClient(); }
-            catch { return; }
-            TcpClient cc = c;
-            Thread t = new Thread(delegate() { Handle(cc); });
-            t.IsBackground = true;
-            t.Start();
-        }
-    }
-
-    static void Send(NetworkStream ns, HttpReply r)
-    {
-        string reason = r.Status == 200 ? "OK" : (r.Status == 403 ? "Forbidden" : (r.Status == 404 ? "Not Found" : "Error"));
-        string hdr = "HTTP/1.1 " + r.Status + " " + reason + "\r\nContent-Type: " + r.Type + "\r\nContent-Length: " + r.Body.Length +
-            "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
-        byte[] hb = Encoding.ASCII.GetBytes(hdr);
-        ns.Write(hb, 0, hb.Length);
-        if (r.Body.Length > 0) ns.Write(r.Body, 0, r.Body.Length);
-    }
-
-    static HttpReply Plain(int status, string text)
-    {
-        HttpReply r = new HttpReply();
-        r.Status = status;
-        r.Type = "text/plain; charset=utf-8";
-        r.Body = Encoding.UTF8.GetBytes(text);
-        return r;
-    }
-
-    void Handle(TcpClient c)
-    {
-        try
-        {
-            c.ReceiveTimeout = 5000;
-            c.SendTimeout = 60000;
-            NetworkStream ns = c.GetStream();
-            byte[] rb = new byte[8192];
-            int rn = 0;
-            while (rn < rb.Length)
-            {
-                int k = ns.Read(rb, rn, rb.Length - rn);
-                if (k <= 0) break;
-                rn += k;
-                bool end = false;
-                for (int i = 3; i < rn; i++) if (rb[i - 3] == 13 && rb[i - 2] == 10 && rb[i - 1] == 13 && rb[i] == 10) { end = true; break; }
-                if (end) break;
-            }
-            string req = Encoding.ASCII.GetString(rb, 0, rn);
-            string[] lines = req.Split('\n');
-            string[] first = lines[0].Trim().Split(' ');
-            if (first.Length < 2 || first[0] != "GET") { Send(ns, Plain(405, "GET only")); return; }
-            string host = "";
-            foreach (string ln in lines) if (ln.StartsWith("Host:", StringComparison.OrdinalIgnoreCase)) host = ln.Substring(5).Trim();
-            if (host != "127.0.0.1:" + Port) { Send(ns, Plain(403, "bad host")); return; }
-            string target = first[1];
-            string path = target;
-            Dictionary<string, string> q = new Dictionary<string, string>();
-            int qi = target.IndexOf('?');
-            if (qi >= 0)
-            {
-                path = target.Substring(0, qi);
-                foreach (string pair in target.Substring(qi + 1).Split('&'))
-                {
-                    if (pair.Length == 0) continue;
-                    int eq = pair.IndexOf('=');
-                    string key = eq < 0 ? pair : pair.Substring(0, eq);
-                    string val = eq < 0 ? "" : pair.Substring(eq + 1);
-                    try { q[Uri.UnescapeDataString(key.Replace('+', ' '))] = Uri.UnescapeDataString(val.Replace('+', ' ')); } catch { }
-                }
-            }
-            string tok;
-            if (!q.TryGetValue("t", out tok) || tok != Token) { Send(ns, Plain(403, "bad token")); return; }
-            HttpReply rep = handler(path, q);
-            Send(ns, rep);
-        }
-        catch { }
-        finally { try { c.Close(); } catch { } }
-    }
-}
-
-// Places stations that have no coordinates, using a built-in city list (cities.tsv, from GeoNames).
 static class CityDb
 {
     class City { public string Name, Cc, Admin; public double Lat, Lon; public int Pop; }
@@ -917,7 +813,7 @@ static class FccDb
     public static bool Matches(Lic x, string band, double freq) { return SameFreq(x, band, freq); }
 }
 
-class RadioApp
+partial class RadioApp
 {
     const string Ua = "Mozilla/5.0 " + AppInfo.Id + "/1.0";
     const long MaxBuf = 600L * 1024 * 1024;
@@ -930,6 +826,7 @@ class RadioApp
     DispatcherTimer poll, watchdog;
     TextBlock lblStation, lblSong, lblArtist, lblStatus, lblBehind;
     Image imgArt;
+    Button btnTabNear, btnTabBrowse;
     Button btnPlay, btnFav, btnPin, btnTabFav, btnTabRes, btnBack, btnFwd, btnLive, btnRec, btnClip;
     Slider vol;
     TextBox txtSearch;
@@ -937,7 +834,6 @@ class RadioApp
     WF.NotifyIcon tray;
     bool placeMode;
     Button btnMode, btnMap;
-    ControlServer ctrl;
     static readonly Dictionary<string, List<RbItem>> geoCache = new Dictionary<string, List<RbItem>>();
     static readonly string[] rbServers = { "de1.api.radio-browser.info", "de2.api.radio-browser.info", "fi1.api.radio-browser.info", "nl1.api.radio-browser.info", "all.api.radio-browser.info" };
     static int rbIdx;
@@ -972,11 +868,14 @@ class RadioApp
     Dictionary<string, ImageSource> artCache = new Dictionary<string, ImageSource>();
 
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        bool toTray = Array.IndexOf(args, "--tray") >= 0;
+        if (!FirstCopy(toTray)) return;
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
         Application a = new Application();
-        new RadioApp().Run(a);
+        new RadioApp().Run(a, toTray);
+        GC.KeepAlive(oneCopy);
     }
 
     static SolidColorBrush Br(string hex)
@@ -1006,9 +905,10 @@ class RadioApp
     static DataTemplate StationTemplate()
     {
         string xaml = "<DataTemplate " + XmlNs + "><DockPanel>" +
-            "<Ellipse DockPanel.Dock='Left' Width='9' Height='9' Margin='0,0,10,0' VerticalAlignment='Center' Fill='{Binding Dot}'/>" +
-            "<StackPanel><TextBlock Text='{Binding Title}' FontSize='13' TextTrimming='CharacterEllipsis'/>" +
-            "<TextBlock Text='{Binding Line2}' FontSize='11' Opacity='0.65' TextTrimming='CharacterEllipsis'/></StackPanel>" +
+            "<Ellipse DockPanel.Dock='Left' Width='9' Height='9' Margin='0,0,10,0' VerticalAlignment='Center' Fill='{Binding Dot}' Visibility='{Binding DotShow}'/>" +
+            "<TextBlock DockPanel.Dock='Right' Text='{Binding Chevron}' FontSize='18' Opacity='0.6' Margin='8,0,0,0' VerticalAlignment='Center'/>" +
+            "<StackPanel><TextBlock Text='{Binding Title}' FontSize='13' FontWeight='{Binding Weight}' TextWrapping='{Binding Wrap}' TextTrimming='CharacterEllipsis'/>" +
+            "<TextBlock Text='{Binding Line2}' FontSize='11' Opacity='0.65' TextTrimming='CharacterEllipsis' Visibility='{Binding Line2Show}'/></StackPanel>" +
             "</DockPanel></DataTemplate>";
         return (DataTemplate)XamlReader.Parse(xaml);
     }
@@ -1029,9 +929,10 @@ class RadioApp
 
     // ---------- UI ----------
 
-    void Run(Application a)
+    void Run(Application a, bool toTray)
     {
         app = a;
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         LoadConfig();
         CleanupOldBuffers();
         app.Resources.Add(typeof(Button), ButtonStyle());
@@ -1041,12 +942,12 @@ class RadioApp
 
         win = new Window();
         win.Title = AppInfo.Name;
-        win.Width = 340;
-        win.Height = 560;
+        win.Width = 360;
+        win.Height = 640;
         win.WindowStyle = WindowStyle.None;
-        win.ResizeMode = ResizeMode.NoResize;
+        win.ResizeMode = ResizeMode.CanMinimize;
         win.Topmost = topmost;
-        win.ShowInTaskbar = false;
+        win.ShowInTaskbar = true;   // so it can be pinned there
         try
         {
             Stream ist = typeof(RadioApp).Assembly.GetManifestResourceStream("app.ico");
@@ -1074,14 +975,19 @@ class RadioApp
         // header (drag handle)
         Grid head = new Grid { Height = 32, Background = panel };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        for (int i = 0; i < 4; i++) head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        for (int i = 0; i < 5; i++) head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         TextBlock title = new TextBlock { Text = AppInfo.Name, Foreground = dim, FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         btnDock = HeadBtn("Dock");
         btnDock.ToolTip = "Shrink to a tiny hover dock on the screen edge";
         btnPin = HeadBtn("Pin");
+        Button btnSet = HeadBtn("\u2699");
+        btnSet.FontSize = 15;
+        btnSet.ToolTip = "Start with Windows, shortcuts, pin to taskbar";
+        btnPin.ToolTip = "Keep on top of other windows";
         Button btnMin = HeadBtn("\u2013");
         Button btnClose = HeadBtn("\u2715");
-        Grid.SetColumn(btnDock, 1); Grid.SetColumn(btnPin, 2); Grid.SetColumn(btnMin, 3); Grid.SetColumn(btnClose, 4);
+        Grid.SetColumn(btnSet, 1); Grid.SetColumn(btnDock, 2); Grid.SetColumn(btnPin, 3); Grid.SetColumn(btnMin, 4); Grid.SetColumn(btnClose, 5);
+        head.Children.Add(btnSet);
         head.Children.Add(title); head.Children.Add(btnDock); head.Children.Add(btnPin); head.Children.Add(btnMin); head.Children.Add(btnClose);
         head.MouseLeftButtonDown += delegate(object o, MouseButtonEventArgs e) { if (e.ButtonState == MouseButtonState.Pressed) win.DragMove(); };
         Grid.SetRow(head, 0);
@@ -1142,9 +1048,12 @@ class RadioApp
         sr.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         sr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         txtSearch = new TextBox { Background = panel, Foreground = fg, CaretBrush = fg, BorderBrush = line, Padding = new Thickness(6, 6, 6, 6), FontSize = 13, ToolTip = "Search TuneIn, or paste a tunein.com station link / station id (like s26809) / stream URL, then press Enter" };
-        Button btnGo = new Button { Content = "Search", Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(12, 0, 12, 0) };
-        Grid.SetColumn(btnGo, 1);
-        sr.Children.Add(txtSearch); sr.Children.Add(btnGo);
+        sr.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        btnMode = new Button { Content = "By name", Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(8, 0, 8, 0), ToolTip = "Switch the search box between station names and places (city, state or ZIP)" };
+        Button btnGo = new Button { Content = "Search", Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(10, 0, 10, 0) };
+        Grid.SetColumn(btnMode, 1);
+        Grid.SetColumn(btnGo, 2);
+        sr.Children.Add(txtSearch); sr.Children.Add(btnMode); sr.Children.Add(btnGo);
         Grid.SetRow(sr, 4);
         root.Children.Add(sr);
 
@@ -1153,14 +1062,17 @@ class RadioApp
         tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         tabs.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         StackPanel tabsL = new StackPanel { Orientation = Orientation.Horizontal };
-        btnTabFav = new Button { Content = "Favorites", Padding = new Thickness(12, 4, 12, 4) };
-        btnTabRes = new Button { Content = "Results", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(6, 0, 0, 0) };
-        tabsL.Children.Add(btnTabFav); tabsL.Children.Add(btnTabRes);
+        Thickness tp = new Thickness(9, 4, 9, 4);
+        Thickness gap = new Thickness(5, 0, 0, 0);
+        btnTabFav = new Button { Content = "Favorites", Padding = tp };
+        btnTabNear = new Button { Content = "Near me", Padding = tp, Margin = gap, ToolTip = "Stations and radio traffic around you" };
+        btnTabBrowse = new Button { Content = "Browse", Padding = tp, Margin = gap, ToolTip = "Look through everything by type, style or state" };
+        btnTabRes = new Button { Content = "Results", Padding = tp, Margin = gap };
+        tabsL.Children.Add(btnTabFav); tabsL.Children.Add(btnTabNear); tabsL.Children.Add(btnTabBrowse); tabsL.Children.Add(btnTabRes);
         StackPanel tabsR = new StackPanel { Orientation = Orientation.Horizontal };
         Grid.SetColumn(tabsR, 1);
-        btnMode = new Button { Content = "By name", Padding = new Thickness(10, 4, 10, 4), ToolTip = "Switch the search box between station names and places (city, state or ZIP)" };
-        btnMap = new Button { Content = "Map", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0), ToolTip = "Open the radio map in your browser" };
-        tabsR.Children.Add(btnMode); tabsR.Children.Add(btnMap);
+        btnMap = new Button { Content = "Map", Padding = tp, Background = Br("#2E7D57"), ToolTip = "Open the radio map" };
+        tabsR.Children.Add(btnMap);
         tabs.Children.Add(tabsL); tabs.Children.Add(tabsR);
         Grid.SetRow(tabs, 5);
         root.Children.Add(tabs);
@@ -1175,6 +1087,8 @@ class RadioApp
 
         // events
         btnClose.Click += delegate { app.Shutdown(); };
+        win.Closed += delegate { app.Shutdown(); };
+        btnSet.Click += delegate { ShowSettingsMenu(btnSet); };
         btnDock.Click += delegate { SetDockMode(true); };
         btnMin.Click += delegate { win.Hide(); };
         btnPin.Click += delegate { topmost = !topmost; win.Topmost = topmost; UpdatePin(); };
@@ -1187,8 +1101,17 @@ class RadioApp
         btnClip.Click += delegate { SaveClip(); };
         btnGo.Click += delegate { DoSearch(); };
         txtSearch.KeyDown += delegate(object o, KeyEventArgs e) { if (e.Key == Key.Enter) DoSearch(); };
-        btnTabFav.Click += delegate { ShowTab(true); };
-        btnTabRes.Click += delegate { ShowTab(false); };
+        btnTabFav.Click += delegate { ShowView("fav"); };
+        btnTabRes.Click += delegate { ShowView("results"); };
+        btnTabNear.Click += delegate { ShowView("near"); SetStatus(""); };
+        btnTabBrowse.Click += delegate { if (view == "browse") trail.Clear(); ShowView("browse"); SetStatus(""); };
+        list.PreviewMouseLeftButtonUp += delegate(object o, MouseButtonEventArgs e)
+        {
+            DependencyObject src = e.OriginalSource as DependencyObject;
+            ListBoxItem item = src == null ? null : ItemsControl.ContainerFromElement(list, src) as ListBoxItem;
+            Station s = item == null ? null : item.Content as Station;
+            if (s != null && s.Open != null) s.Open();
+        };
         btnMode.Click += delegate
         {
             placeMode = !placeMode;
@@ -1247,7 +1170,15 @@ class RadioApp
             try { ShutdownSession(); } catch { }
             if (tray != null) { tray.Visible = false; tray.Dispose(); }
         };
-        app.Run(win);
+        SetUpShortcuts();
+        WatchForSecondLaunch();
+        if (toTray)
+        {
+            new System.Windows.Interop.WindowInteropHelper(win).EnsureHandle();
+            if (dockMode) SetDockMode(true);
+        }
+        else win.Show();
+        app.Run();
     }
 
     Button HeadBtn(string text)
@@ -1263,6 +1194,7 @@ class RadioApp
         WF.ContextMenuStrip menu = new WF.ContextMenuStrip();
         menu.Items.Add("Show / hide", null, delegate(object o, EventArgs e) { ToggleWindow(); });
         menu.Items.Add("Mini dock on / off", null, delegate(object o, EventArgs e) { SetDockMode(!dockMode); });
+        menu.Items.Add("Map", null, delegate(object o, EventArgs e) { OpenMap(); });
         menu.Items.Add("Play / pause", null, delegate(object o, EventArgs e) { TogglePlay(); });
         menu.Items.Add("Stop", null, delegate(object o, EventArgs e) { FullStop(); });
         menu.Items.Add("Quit", null, delegate(object o, EventArgs e) { app.Shutdown(); });
@@ -1293,8 +1225,8 @@ class RadioApp
     void ToggleWindow()
     {
         if (dockMode) { SetDockMode(false); return; }
-        if (win.IsVisible) win.Hide();
-        else { win.Show(); win.Activate(); }
+        if (win.IsVisible && win.WindowState != WindowState.Minimized) win.Hide();
+        else { win.Show(); win.WindowState = WindowState.Normal; win.Activate(); }
     }
 
     void SetStatus(string t) { lblStatus.Text = t; }
@@ -1310,18 +1242,26 @@ class RadioApp
         btnFav.Foreground = f ? Br("#F5C542") : Br("#EDEFF4");
     }
 
-    void ShowTab(bool favTab)
+    string view = "fav";
+
+    void ShowTab(bool favTab) { ShowView(favTab ? "fav" : "results"); }
+
+    void ShowView(string v)
     {
-        showingFavs = favTab;
-        btnTabFav.Background = favTab ? Br("#2F6FED") : Br("#2A2F3A");
-        btnTabRes.Background = favTab ? Br("#2A2F3A") : Br("#2F6FED");
-        RefreshList();
+        view = v;
+        showingFavs = v == "fav";
+        Button[] tabs = { btnTabFav, btnTabNear, btnTabBrowse, btnTabRes };
+        string[] names = { "fav", "near", "browse", "results" };
+        for (int i = 0; i < tabs.Length; i++) tabs[i].Background = Br(names[i] == v ? "#2F6FED" : "#2A2F3A");
+        if (v == "near") ShowNear();
+        else if (v == "browse") ShowBrowse();
+        else { pageGen++; RefreshList(); }
     }
 
     void RefreshList()
     {
         list.ItemsSource = null;
-        list.ItemsSource = new List<Station>(showingFavs ? favs : results);
+        list.ItemsSource = new List<Station>(view == "fav" ? favs : view == "results" ? results : page);
     }
 
     void SetPlayGlyph(bool isPlaying)
@@ -1546,6 +1486,7 @@ class RadioApp
             dockHide.Stop();
             dock.Hide();
             win.Show();
+            win.WindowState = WindowState.Normal;
             win.Activate();
         }
         try { SaveConfig(); } catch { }
@@ -1558,7 +1499,9 @@ class RadioApp
     void PlaySelected()
     {
         Station s = list.SelectedItem as Station;
-        if (s != null) Play(s);
+        if (s == null || s.Header) return;
+        if (s.Open != null) s.Open();
+        else Play(s);
     }
 
     void TogglePlay()
@@ -1567,6 +1510,7 @@ class RadioApp
         if (playing && paused) { Resume(); return; }
         if (current != null) { Play(current); return; }
         Station s = list.SelectedItem as Station;
+        if (s != null && (s.Header || s.Open != null)) s = null;
         if (s == null && favs.Count > 0) s = favs[0];
         if (s != null) Play(s);
     }
@@ -2283,7 +2227,8 @@ class RadioApp
             Play(new Station { Id = "url:" + q, Name = host, Sub = "custom stream" });
             return;
         }
-        if (placeMode) PlaceSearch(q); else NameSearch(q);
+        if (view == "near") SetHomeFromText(q);
+        else if (placeMode) PlaceSearch(q); else NameSearch(q);
     }
 
     void ShowResults(List<Station> found, string msg)
@@ -2427,7 +2372,7 @@ class RadioApp
         lock (geoCache)
         {
             if (geoCache.TryGetValue(cc, out items)) return items;
-            items = RbSearch("countrycode=" + cc + "&order=clickcount&reverse=true&limit=30000");
+            items = ParseRb(CountryText(cc));
             if (items.Count > 0) geoCache[cc] = items;
             int exact = 0, city = 0, state = 0;
             foreach (RbItem it in items) if (it.Has) { if (it.Approx == 0) exact++; else if (it.Approx == 1) city++; else state++; }
@@ -2842,9 +2787,30 @@ class RadioApp
         return double.TryParse(Str(d, key), NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : double.NaN;
     }
 
-    static List<RbItem> RbSearch(string query)
+    static string CountryText(string cc)
     {
-        string txt = RbGet("stations/search?hidebroken=true&" + query);
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Id);
+        string file = Path.Combine(dir, "stations-" + cc + ".json");
+        bool have = File.Exists(file);
+        if (have && (DateTime.UtcNow - File.GetLastWriteTimeUtc(file)).TotalHours < 24) return File.ReadAllText(file, Encoding.UTF8);
+        try
+        {
+            string txt = RbGet("stations/search?hidebroken=true&countrycode=" + cc + "&order=clickcount&reverse=true&limit=30000");
+            if (txt.Length > 100 && txt.TrimEnd().EndsWith("]"))
+                try { Directory.CreateDirectory(dir); File.WriteAllText(file, txt, Encoding.UTF8); } catch { }
+            return txt;
+        }
+        catch
+        {
+            if (!have) throw;
+            return File.ReadAllText(file, Encoding.UTF8);
+        }
+    }
+
+    static List<RbItem> RbSearch(string query) { return ParseRb(RbGet("stations/search?hidebroken=true&" + query)); }
+
+    static List<RbItem> ParseRb(string txt)
+    {
         List<RbItem> res = new List<RbItem>();
         JavaScriptSerializer ser = new JavaScriptSerializer();
         ser.MaxJsonLength = int.MaxValue;
@@ -2921,159 +2887,6 @@ class RadioApp
             return g;
         }
         return null;
-    }
-
-    // ---------- radio map (opens in your browser, talks to this app over loopback) ----------
-
-    void OpenMap()
-    {
-        try
-        {
-            if (ctrl == null) ctrl = new ControlServer(Control);
-            Process.Start(new ProcessStartInfo("http://127.0.0.1:" + ctrl.Port + "/map?t=" + ctrl.Token) { UseShellExecute = true });
-            SetStatus("Map opened in your browser");
-        }
-        catch (Exception ex) { SetStatus("Couldn't open the map: " + ex.Message); Log("map failed: " + ex.Message); }
-    }
-
-    static HttpReply JsonReply(object o)
-    {
-        JavaScriptSerializer ser = new JavaScriptSerializer();
-        ser.MaxJsonLength = int.MaxValue;
-        HttpReply r = new HttpReply();
-        r.Body = Encoding.UTF8.GetBytes(ser.Serialize(o));
-        return r;
-    }
-
-    static object[] Row(RbItem it)
-    {
-        return new object[] { it.St.Id, it.St.Name, it.Has ? (object)Math.Round(it.Lat, 4) : null, it.Has ? (object)Math.Round(it.Lon, 4) : null, it.St.Kbps, it.Codec, it.Clicks, it.State, it.Approx, it.St.Type };
-    }
-
-    static HttpReply ErrReply(string msg)
-    {
-        Dictionary<string, object> d = new Dictionary<string, object>();
-        d["error"] = msg;
-        return JsonReply(d);
-    }
-
-    HttpReply Control(string path, Dictionary<string, string> q)
-    {
-        try
-        {
-            if (path == "/map")
-            {
-                string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "map.html");
-                HttpReply r = new HttpReply();
-                r.Type = "text/html; charset=utf-8";
-                if (!File.Exists(f)) { r.Status = 404; r.Body = Encoding.UTF8.GetBytes("map.html is missing - keep it in the same folder as the app"); return r; }
-                r.Body = Encoding.UTF8.GetBytes(File.ReadAllText(f, Encoding.UTF8));
-                return r;
-            }
-            if (path == "/api/geocode")
-            {
-                string gq;
-                if (!q.TryGetValue("q", out gq) || gq.Trim().Length == 0) return ErrReply("empty search");
-                GeoHit g = Geocode(gq);
-                if (g == null) return ErrReply("place not found");
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["lat"] = g.Lat; d["lon"] = g.Lon; d["state"] = g.State; d["cc"] = g.Cc.ToUpperInvariant(); d["name"] = g.Name; d["isState"] = g.IsState;
-                return JsonReply(d);
-            }
-            if (path == "/api/stations")
-            {
-                string cc;
-                if (!q.TryGetValue("cc", out cc) || !Regex.IsMatch(cc, "^[A-Za-z]{2}$")) cc = "US";
-                cc = cc.ToUpperInvariant();
-                List<RbItem> items = LoadCountry(cc);
-                List<object[]> rows = new List<object[]>();
-                foreach (RbItem it in items)
-                    rows.Add(Row(it));
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["stations"] = rows;
-                return JsonReply(d);
-            }
-            if (path == "/api/live")
-            {
-                string src;
-                if (!q.TryGetValue("src", out src) || Array.IndexOf(liveSources, src) < 0) return ErrReply("unknown source");
-                List<object[]> rows = new List<object[]>();
-                foreach (RbItem it in LoadLive(src)) rows.Add(Row(it));
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["stations"] = rows;
-                return JsonReply(d);
-            }
-            if (path == "/api/search")
-            {
-                string sq, msg;
-                if (!q.TryGetValue("q", out sq) || sq.Trim().Length < 2) return ErrReply("empty search");
-                List<object[]> rows = new List<object[]>();
-                foreach (Station x in FindByName(sq.Trim(), out msg)) rows.Add(new object[] { x.Id, x.Name, null, null, 0, "", 0, x.Sub, 0, x.Type });
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["stations"] = rows;
-                return JsonReply(d);
-            }
-            if (path == "/api/local")
-            {
-                string la, lo;
-                double lat = 0, lon = 0;
-                if (!q.TryGetValue("lat", out la) || !q.TryGetValue("lon", out lo) ||
-                    !double.TryParse(la, NumberStyles.Float, CultureInfo.InvariantCulture, out lat) || !double.TryParse(lo, NumberStyles.Float, CultureInfo.InvariantCulture, out lon)) return ErrReply("bad position");
-                List<string> replaced = new List<string>();
-                List<object[]> rows = new List<object[]>();
-                foreach (RbItem it in LocalAround(lat, lon, replaced)) rows.Add(Row(it));
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["stations"] = rows;
-                d["replaced"] = replaced;
-                return JsonReply(d);
-            }
-            if (path == "/api/near")
-            {
-                string la, lo;
-                double lat = 0, lon = 0;
-                if (!q.TryGetValue("lat", out la) || !q.TryGetValue("lon", out lo) ||
-                    !double.TryParse(la, NumberStyles.Float, CultureInfo.InvariantCulture, out lat) || !double.TryParse(lo, NumberStyles.Float, CultureInfo.InvariantCulture, out lon)) return ErrReply("bad position");
-                List<object[]> rows = new List<object[]>();
-                foreach (Station s in NearLinks(lat, lon)) rows.Add(new object[] { s.Id, s.Name, null, null, 0, s.Sub, 0, "", 0, s.Type });
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["stations"] = rows;
-                return JsonReply(d);
-            }
-            if (path == "/api/play")
-            {
-                string u;
-                Station st = null;
-                if (q.TryGetValue("u", out u)) lock (known) known.TryGetValue(u, out st);   // only things we listed ourselves
-                if (st == null || st.Id.StartsWith("web:")) return ErrReply("unknown station, reload the map");
-                win.Dispatcher.BeginInvoke(new Action(delegate { Play(st); }));
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["ok"] = true;
-                return JsonReply(d);
-            }
-            if (path == "/api/status")
-            {
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                string[] now = (string[])win.Dispatcher.Invoke(new Func<string[]>(delegate
-                {
-                    string state = playing ? (paused ? "paused" : (opened ? "playing" : "connecting")) : (failMsg.Length > 0 ? "failed" : "stopped");
-                    return new string[] { state, current != null ? current.Name : "", failMsg };
-                }));
-                d["state"] = now[0];
-                d["name"] = now[1];
-                d["why"] = now[2];
-                return JsonReply(d);
-            }
-            HttpReply nf = new HttpReply();
-            nf.Status = 404;
-            nf.Type = "text/plain";
-            nf.Body = Encoding.UTF8.GetBytes("not found");
-            return nf;
-        }
-        catch (Exception ex)
-        {
-            Log("map request failed: " + ex.Message);
-            return ErrReply(ex.Message);
-        }
     }
 
     static List<Station> SearchStations(string q, bool stationsOnly)
@@ -3178,6 +2991,12 @@ class RadioApp
                         if (p.Length == 2 && double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out l) && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out t)) { posLeft = l; posTop = t; }
                     }
                     else if (k == "dock") dockMode = v == "1";
+                    else if (k == "startmenu") startMenuDone = v == "1";
+                    else if (k == "home")
+                    {
+                        string[] p = v.Split('\t');
+                        if (p.Length == 4 && double.TryParse(p[0], NumberStyles.Float, CultureInfo.InvariantCulture, out homeLat) && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out homeLon)) { hasHome = true; homeCc = p[2]; homeName = p[3]; }
+                    }
                     else if (k == "dockside") dockSide = v == "L" ? "L" : "R";
                     else if (k == "dockx") { double d; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) dockEdge = d; }
                     else if (k == "docky") { double d; if (double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) dockTopPos = d; }
@@ -3207,6 +3026,8 @@ class RadioApp
         else if (posLeft.HasValue && posTop.HasValue) lines.Add("pos=" + posLeft.Value.ToString("0", CultureInfo.InvariantCulture) + ";" + posTop.Value.ToString("0", CultureInfo.InvariantCulture));
         lines.Add("dock=" + (dockMode ? "1" : "0"));
         lines.Add("dockside=" + dockSide);
+        if (startMenuDone) lines.Add("startmenu=1");
+        if (hasHome) lines.Add("home=" + homeLat.ToString("0.####", CultureInfo.InvariantCulture) + "\t" + homeLon.ToString("0.####", CultureInfo.InvariantCulture) + "\t" + Clean(homeCc) + "\t" + Clean(homeName));
         if (!double.IsNaN(dockEdge)) lines.Add("dockx=" + dockEdge.ToString("0.##", CultureInfo.InvariantCulture));
         if (!double.IsNaN(dockTopPos)) lines.Add("docky=" + dockTopPos.ToString("0.##", CultureInfo.InvariantCulture));
         if (current != null) lines.Add("last=" + Pack(current));
